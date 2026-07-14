@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "GWS Web Solution"
+version = "1.0.0"
+id = "artifacts/gws-web-solution"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21322
+
+[services.development]
+run = "pnpm --filter @workspace/gws-web-solution run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gws-web-solution", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/gws-web-solution/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21322"
+BASE_PATH = "/"

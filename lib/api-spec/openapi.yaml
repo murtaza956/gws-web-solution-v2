@@ -1,0 +1,1314 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: GWS Web Solution — public site + CMS admin API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: Admin Auth
+    description: Admin login/session
+  - name: Portfolio
+    description: Portfolio projects
+  - name: Blog
+    description: Blog posts
+  - name: News
+    description: News/updates
+  - name: VideoTestimonials
+    description: Video testimonials
+  - name: Testimonials
+    description: Written reviews/testimonials
+  - name: Contact
+    description: Contact form submissions
+  - name: Chatbot
+    description: AI chatbot config and messaging
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ---------------- Admin Auth ----------------
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [Admin Auth]
+      summary: Log in to the admin panel
+      description: Authenticates using name + the authorized admin email. Sets a session cookie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [Admin Auth]
+      summary: Log out of the admin panel
+      responses:
+        "204":
+          description: Logged out
+  /admin/me:
+    get:
+      operationId: getAdminMe
+      tags: [Admin Auth]
+      summary: Get current admin session
+      responses:
+        "200":
+          description: Current admin user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Portfolio ----------------
+  /portfolio:
+    get:
+      operationId: listPortfolioProjects
+      tags: [Portfolio]
+      summary: List portfolio projects
+      responses:
+        "200":
+          description: List of portfolio projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+    post:
+      operationId: createPortfolioProject
+      tags: [Portfolio]
+      summary: Create a portfolio project (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioProjectInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioProject"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /portfolio/{id}:
+    patch:
+      operationId: updatePortfolioProject
+      tags: [Portfolio]
+      summary: Update a portfolio project (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioProjectUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioProject"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deletePortfolioProject
+      tags: [Portfolio]
+      summary: Delete a portfolio project (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Blog ----------------
+  /blog:
+    get:
+      operationId: listBlogPosts
+      tags: [Blog]
+      summary: List blog posts
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of blog posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlogPost"
+    post:
+      operationId: createBlogPost
+      tags: [Blog]
+      summary: Create a blog post (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /blog/{id}:
+    get:
+      operationId: getBlogPost
+      tags: [Blog]
+      summary: Get a single blog post by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Blog post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      operationId: updateBlogPost
+      tags: [Blog]
+      summary: Update a blog post (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteBlogPost
+      tags: [Blog]
+      summary: Delete a blog post (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- News ----------------
+  /news:
+    get:
+      operationId: listNewsUpdates
+      tags: [News]
+      summary: List news/updates
+      responses:
+        "200":
+          description: List of news updates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NewsUpdate"
+    post:
+      operationId: createNewsUpdate
+      tags: [News]
+      summary: Create a news update (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewsUpdateInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsUpdate"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /news/{id}:
+    patch:
+      operationId: updateNewsUpdate
+      tags: [News]
+      summary: Update a news update (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewsUpdateUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsUpdate"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteNewsUpdate
+      tags: [News]
+      summary: Delete a news update (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Video Testimonials ----------------
+  /video-testimonials:
+    get:
+      operationId: listVideoTestimonials
+      tags: [VideoTestimonials]
+      summary: List video testimonials
+      responses:
+        "200":
+          description: List of video testimonials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VideoTestimonial"
+    post:
+      operationId: createVideoTestimonial
+      tags: [VideoTestimonials]
+      summary: Create a video testimonial (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoTestimonialInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoTestimonial"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /video-testimonials/{id}:
+    patch:
+      operationId: updateVideoTestimonial
+      tags: [VideoTestimonials]
+      summary: Update a video testimonial (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoTestimonialUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoTestimonial"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteVideoTestimonial
+      tags: [VideoTestimonials]
+      summary: Delete a video testimonial (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Testimonials (written reviews) ----------------
+  /testimonials:
+    get:
+      operationId: listTestimonials
+      tags: [Testimonials]
+      summary: List published testimonials
+      responses:
+        "200":
+          description: List of testimonials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Testimonial"
+    post:
+      operationId: createTestimonial
+      tags: [Testimonials]
+      summary: Create a testimonial (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestimonialInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Testimonial"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /testimonials/{id}:
+    patch:
+      operationId: updateTestimonial
+      tags: [Testimonials]
+      summary: Update a testimonial (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestimonialUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Testimonial"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteTestimonial
+      tags: [Testimonials]
+      summary: Delete a testimonial (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Contact ----------------
+  /contact:
+    post:
+      operationId: createContactSubmission
+      tags: [Contact]
+      summary: Submit the contact form
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactSubmissionInput"
+      responses:
+        "201":
+          description: Submission received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactSubmission"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/contact-submissions:
+    get:
+      operationId: listContactSubmissions
+      tags: [Contact]
+      summary: List contact submissions (admin only)
+      responses:
+        "200":
+          description: List of submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContactSubmission"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/contact-submissions/{id}:
+    patch:
+      operationId: updateContactSubmission
+      tags: [Contact]
+      summary: Mark a contact submission read/unread (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactSubmissionUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactSubmission"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteContactSubmission
+      tags: [Contact]
+      summary: Delete a contact submission (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Chatbot ----------------
+  /chatbot/message:
+    post:
+      operationId: sendChatbotMessage
+      tags: [Chatbot]
+      summary: Send a message to the AI chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotMessageInput"
+      responses:
+        "200":
+          description: Chatbot reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotMessageResponse"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /admin/chatbot-config:
+    get:
+      operationId: getChatbotConfig
+      tags: [Chatbot]
+      summary: Get chatbot config (admin only). API key is masked.
+      responses:
+        "200":
+          description: Chatbot config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfig"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    put:
+      operationId: updateChatbotConfig
+      tags: [Chatbot]
+      summary: Update chatbot config (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatbotConfigUpdate"
+      responses:
+        "200":
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatbotConfig"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  # ---------------- Storage ----------------
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload (admin only)
+      description: |
+        Returns a presigned GCS URL for direct upload. The client sends JSON
+        metadata here, then uploads the file directly to the returned URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+      description: |
+        Unconditionally public — no authentication or ACL checks.
+        Searches PUBLIC_OBJECT_SEARCH_PATHS for the given file path.
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Relative file path within the public search paths.
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to serve public object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity from PRIVATE_OBJECT_DIR
+      description: |
+        Serves object entities uploaded via presigned URLs.
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Object path within the private object dir (e.g. `uploads/some-uuid`).
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to serve object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    AdminLoginInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+
+    AdminUser:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+
+    PortfolioProject:
+      type: object
+      required: [id, name, domain, liveUrl, screenshotUrl, category, featured, sortOrder, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        domain:
+          type: string
+        liveUrl:
+          type: string
+        screenshotUrl:
+          type: string
+        category:
+          type: string
+        description:
+          type: ["string", "null"]
+        featured:
+          type: boolean
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    PortfolioProjectInput:
+      type: object
+      required: [name, domain, liveUrl, screenshotUrl, category]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        domain:
+          type: string
+          minLength: 1
+        liveUrl:
+          type: string
+          minLength: 1
+        screenshotUrl:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        featured:
+          type: boolean
+        sortOrder:
+          type: integer
+    PortfolioProjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        domain:
+          type: string
+          minLength: 1
+        liveUrl:
+          type: string
+          minLength: 1
+        screenshotUrl:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        featured:
+          type: boolean
+        sortOrder:
+          type: integer
+
+    BlogPost:
+      type: object
+      required: [id, title, slug, category, excerpt, content, imageUrl, seoTitle, seoDescription, seoKeywords, published, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        excerpt:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        imageAlt:
+          type: ["string", "null"]
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        seoKeywords:
+          type: string
+        published:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    BlogPostInput:
+      type: object
+      required: [title, category, excerpt, content, seoTitle, seoDescription, seoKeywords]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        excerpt:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: string
+        imageAlt:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        seoKeywords:
+          type: string
+        published:
+          type: boolean
+    BlogPostUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        category:
+          type: string
+          minLength: 1
+        excerpt:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: string
+        imageAlt:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        seoKeywords:
+          type: string
+        published:
+          type: boolean
+
+    NewsUpdate:
+      type: object
+      required: [id, title, content, imageUrl, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+    NewsUpdateInput:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+          minLength: 1
+        content:
+          type: string
+          minLength: 1
+        imageUrl:
+          type: string
+    NewsUpdateUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        content:
+          type: string
+          minLength: 1
+        imageUrl:
+          type: string
+
+    VideoTestimonial:
+      type: object
+      required: [id, clientName, clientCompany, videoUrl, sortOrder, createdAt]
+      properties:
+        id:
+          type: integer
+        clientName:
+          type: string
+        clientCompany:
+          type: string
+        videoUrl:
+          type: string
+        thumbnailUrl:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    VideoTestimonialInput:
+      type: object
+      required: [clientName, clientCompany, videoUrl]
+      properties:
+        clientName:
+          type: string
+          minLength: 1
+        clientCompany:
+          type: string
+          minLength: 1
+        videoUrl:
+          type: string
+          minLength: 1
+        thumbnailUrl:
+          type: string
+        sortOrder:
+          type: integer
+    VideoTestimonialUpdate:
+      type: object
+      properties:
+        clientName:
+          type: string
+          minLength: 1
+        clientCompany:
+          type: string
+          minLength: 1
+        videoUrl:
+          type: string
+          minLength: 1
+        thumbnailUrl:
+          type: string
+        sortOrder:
+          type: integer
+
+    Testimonial:
+      type: object
+      required: [id, clientName, clientCompany, clientLogoUrl, rating, testimonialText, published, sortOrder, createdAt]
+      properties:
+        id:
+          type: integer
+        clientName:
+          type: string
+        clientCompany:
+          type: string
+        clientLogoUrl:
+          type: ["string", "null"]
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        testimonialText:
+          type: string
+        published:
+          type: boolean
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    TestimonialInput:
+      type: object
+      required: [clientName, clientCompany, rating, testimonialText]
+      properties:
+        clientName:
+          type: string
+          minLength: 1
+        clientCompany:
+          type: string
+          minLength: 1
+        clientLogoUrl:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        testimonialText:
+          type: string
+          minLength: 1
+        published:
+          type: boolean
+        sortOrder:
+          type: integer
+    TestimonialUpdate:
+      type: object
+      properties:
+        clientName:
+          type: string
+          minLength: 1
+        clientCompany:
+          type: string
+          minLength: 1
+        clientLogoUrl:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        testimonialText:
+          type: string
+          minLength: 1
+        published:
+          type: boolean
+        sortOrder:
+          type: integer
+
+    ContactSubmission:
+      type: object
+      required: [id, name, email, serviceCategory, message, status, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        serviceCategory:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ContactSubmissionInput:
+      type: object
+      required: [name, email, serviceCategory, message]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+        phone:
+          type: string
+        serviceCategory:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+    ContactSubmissionUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+
+    ChatbotMessageInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatbotHistoryItem"
+    ChatbotHistoryItem:
+      type: object
+      required: [role, text]
+      properties:
+        role:
+          type: string
+          enum: [user, model]
+        text:
+          type: string
+    ChatbotMessageResponse:
+      type: object
+      required: [reply]
+      properties:
+        reply:
+          type: string
+
+    ChatbotConfig:
+      type: object
+      required: [systemPrompt, hasApiKey, apiKeyPreview]
+      properties:
+        systemPrompt:
+          type: string
+        hasApiKey:
+          type: boolean
+        apiKeyPreview:
+          type: ["string", "null"]
+    ChatbotConfigUpdate:
+      type: object
+      properties:
+        systemPrompt:
+          type: string
+        geminiApiKey:
+          type: string
+          description: Write-only. Send a new key to replace the stored one. Omit to leave unchanged.
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Original file name.
+        size:
+          type: integer
+          minimum: 1
+          description: File size in bytes.
+        contentType:
+          type: string
+          minLength: 1
+          description: MIME type of the file (e.g. `image/jpeg`).
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          description: Presigned GCS URL for PUT upload.
+        objectPath:
+          type: string
+          description: Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database.
+        metadata:
+          $ref: "#/components/schemas/UploadUrlRequest"
